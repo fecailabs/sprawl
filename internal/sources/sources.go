@@ -26,10 +26,106 @@ var registry = map[string]fetcher{
 	"urlscan":         urlscan,
 }
 
+type keyedFetcher func(context.Context, *http.Client, string, string) []string
+
+var keyedRegistry = map[string]keyedFetcher{
+	"securitytrails": securitytrails,
+	"virustotal":     virustotal,
+}
+
 func Names() []string {
 	out := make([]string, 0, len(registry))
 	for name := range registry {
 		out = append(out, name)
+	}
+	return out
+}
+
+func KeyedNames() []string {
+	out := make([]string, 0, len(keyedRegistry))
+	for name := range keyedRegistry {
+		out = append(out, name)
+	}
+	return out
+}
+
+func CollectKeyed(ctx context.Context, client *http.Client, domain string, keys map[string]string) map[string]bool {
+	found := make(map[string]bool)
+	for name, fetch := range keyedRegistry {
+		key := keys[name]
+		if key == "" {
+			continue
+		}
+		for _, candidate := range fetch(ctx, client, domain, key) {
+			normalized := normalize(candidate)
+			if inScope(normalized, domain) {
+				found[normalized] = true
+			}
+		}
+	}
+	return found
+}
+
+func getWithHeaders(ctx context.Context, client *http.Client, url string, headers map[string]string) ([]byte, bool) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, false
+	}
+	request.Header.Set("User-Agent", userAgent)
+	for key, value := range headers {
+		request.Header.Set(key, value)
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, false
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, false
+	}
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, false
+	}
+	return data, true
+}
+
+func securitytrails(ctx context.Context, client *http.Client, domain, key string) []string {
+	url := "https://api.securitytrails.com/v1/domain/" + domain + "/subdomains?children_only=false"
+	data, ok := getWithHeaders(ctx, client, url, map[string]string{"APIKEY": key})
+	if !ok {
+		return nil
+	}
+	var parsed struct {
+		Subdomains []string `json:"subdomains"`
+	}
+	if json.Unmarshal(data, &parsed) != nil {
+		return nil
+	}
+	out := make([]string, 0, len(parsed.Subdomains))
+	for _, prefix := range parsed.Subdomains {
+		out = append(out, prefix+"."+domain)
+	}
+	return out
+}
+
+func virustotal(ctx context.Context, client *http.Client, domain, key string) []string {
+	url := "https://www.virustotal.com/api/v3/domains/" + domain + "/subdomains?limit=1000"
+	data, ok := getWithHeaders(ctx, client, url, map[string]string{"x-apikey": key})
+	if !ok {
+		return nil
+	}
+	var parsed struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(data, &parsed) != nil {
+		return nil
+	}
+	out := make([]string, 0, len(parsed.Data))
+	for _, entry := range parsed.Data {
+		out = append(out, entry.ID)
 	}
 	return out
 }

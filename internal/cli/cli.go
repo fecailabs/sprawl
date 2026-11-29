@@ -15,6 +15,7 @@ type Config struct {
 	Probe       bool
 	Depth       int
 	Wordlist    string
+	Keys        string
 	Resolvers   string
 	Concurrency int
 	Timeout     int
@@ -37,6 +38,7 @@ func Parse(args []string) (*Config, error) {
 	set.BoolVar(&config.Probe, "probe", false, "send an HTTP request to each resolved host and record status and title")
 	set.IntVar(&config.Depth, "depth", 1, "maximum recursion depth when --recursive is set")
 	set.StringVar(&config.Wordlist, "w", "", "custom brute-force wordlist")
+	set.StringVar(&config.Keys, "keys", "", "API keys file for keyed sources (name: key per line)")
 	set.StringVar(&config.Resolvers, "r", "", "comma-separated DNS resolvers")
 	set.IntVar(&config.Concurrency, "c", 200, "concurrent resolutions")
 	set.IntVar(&config.Timeout, "t", 3000, "DNS timeout in milliseconds")
@@ -56,7 +58,7 @@ func Parse(args []string) (*Config, error) {
 }
 
 func partition(args []string) ([]string, []string) {
-	valueFlags := map[string]bool{"w": true, "r": true, "c": true, "t": true, "o": true, "depth": true}
+	valueFlags := map[string]bool{"w": true, "r": true, "c": true, "t": true, "o": true, "depth": true, "keys": true}
 	var flagArgs []string
 	var domains []string
 	for index := 0; index < len(args); index++ {

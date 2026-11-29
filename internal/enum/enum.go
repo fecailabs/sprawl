@@ -34,6 +34,7 @@ type Options struct {
 	Resolvers   []string
 	Words       []string
 	Sources     []string
+	Keys        map[string]string
 }
 
 func Run(ctx context.Context, httpClient *http.Client, domain string, options Options) []Result {
@@ -41,6 +42,11 @@ func Run(ctx context.Context, httpClient *http.Client, domain string, options Op
 	if options.Passive {
 		for name := range sources.Collect(ctx, httpClient, domain, options.Sources) {
 			candidates[name] = true
+		}
+		if len(options.Keys) > 0 {
+			for name := range sources.CollectKeyed(ctx, httpClient, domain, options.Keys) {
+				candidates[name] = true
+			}
 		}
 	}
 	if options.Brute {

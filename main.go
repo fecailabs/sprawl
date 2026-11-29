@@ -57,6 +57,7 @@ func main() {
 		Resolvers:   resolvers,
 		Words:       brute.Words(config.Wordlist),
 		Sources:     sources.Names(),
+		Keys:        loadKeys(config.Keys),
 	}
 
 	writer := os.Stdout
@@ -91,4 +92,37 @@ func main() {
 		return
 	}
 	output.PrintNormal(writer, all, config.ShowIP, color && config.Output == "")
+}
+
+func loadKeys(path string) map[string]string {
+	keys := make(map[string]string)
+	if value := os.Getenv("SECURITYTRAILS_KEY"); value != "" {
+		keys["securitytrails"] = value
+	}
+	if value := os.Getenv("VIRUSTOTAL_KEY"); value != "" {
+		keys["virustotal"] = value
+	}
+	if path == "" {
+		return keys
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return keys
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		separator := strings.IndexAny(line, ":=")
+		if separator < 0 {
+			continue
+		}
+		name := strings.TrimSpace(line[:separator])
+		value := strings.TrimSpace(line[separator+1:])
+		if name != "" && value != "" {
+			keys[name] = value
+		}
+	}
+	return keys
 }
