@@ -72,7 +72,12 @@ sprawl example.com --no-resolve
 | `--no-passive` | Skip passive sources |
 | `--no-brute` | Skip DNS brute-force |
 | `--no-resolve` | List discovered names without resolving |
+| `--recursive` | Brute-force under discovered subdomains |
+| `--depth <N>` | Maximum recursion depth when `--recursive` is set (default: 1) |
+| `--permute` | Generate and resolve permutations of discovered subdomains |
+| `--probe` | Send an HTTP request to each resolved host and record status and title |
 | `-w <FILE>` | Custom brute-force wordlist |
+| `--keys <FILE>` | API keys file for keyed sources (`name: key` per line) |
 | `-r <LIST>` | Comma-separated DNS resolvers (default: public resolvers) |
 | `-c <N>` | Concurrent resolutions (default: 200) |
 | `-t <MS>` | DNS timeout in milliseconds (default: 3000) |
@@ -86,9 +91,21 @@ sprawl example.com --no-resolve
 ## Sources
 
 Passive discovery uses crt.sh, crt.name, CertSpotter, Subdomain Center, HackerTarget, RapidDNS,
-Anubis, AlienVault OTX and urlscan — all keyless. Brute-force uses a built-in wordlist, or your own with `-w`.
-Resolution runs against a default set of public resolvers unless you pass `-r`; a random
-label is resolved first to detect wildcard DNS and drop names that only match it.
+Anubis, AlienVault OTX and urlscan — all keyless. With a keys file (`--keys`) or the
+`SECURITYTRAILS_KEY` and `VIRUSTOTAL_KEY` environment variables, sprawl also queries
+SecurityTrails and VirusTotal. Brute-force uses a built-in wordlist, or your own with `-w`, and
+with `--recursive` it brute-forces under each discovered subdomain; `--permute` mutates found
+names (affixes and numeric neighbours) to reach siblings. Resolution runs against a default set
+of public resolvers unless you pass `-r`; a random label is resolved first to detect wildcard
+DNS and drop names that only match it. `--probe` then requests each live host over HTTPS and
+HTTP and records its status code and page title.
+
+A keys file looks like:
+
+```
+securitytrails: your-key
+virustotal: your-key
+```
 
 ## Legal notice
 
