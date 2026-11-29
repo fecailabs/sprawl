@@ -10,6 +10,8 @@ type Config struct {
 	NoPassive   bool
 	NoBrute     bool
 	NoResolve   bool
+	Recursive   bool
+	Depth       int
 	Wordlist    string
 	Resolvers   string
 	Concurrency int
@@ -28,6 +30,8 @@ func Parse(args []string) (*Config, error) {
 	set.BoolVar(&config.NoPassive, "no-passive", false, "skip passive sources")
 	set.BoolVar(&config.NoBrute, "no-brute", false, "skip DNS brute-force")
 	set.BoolVar(&config.NoResolve, "no-resolve", false, "do not resolve, list discovered names only")
+	set.BoolVar(&config.Recursive, "recursive", false, "brute-force under discovered subdomains")
+	set.IntVar(&config.Depth, "depth", 1, "maximum recursion depth when --recursive is set")
 	set.StringVar(&config.Wordlist, "w", "", "custom brute-force wordlist")
 	set.StringVar(&config.Resolvers, "r", "", "comma-separated DNS resolvers")
 	set.IntVar(&config.Concurrency, "c", 200, "concurrent resolutions")
@@ -48,7 +52,7 @@ func Parse(args []string) (*Config, error) {
 }
 
 func partition(args []string) ([]string, []string) {
-	valueFlags := map[string]bool{"w": true, "r": true, "c": true, "t": true, "o": true}
+	valueFlags := map[string]bool{"w": true, "r": true, "c": true, "t": true, "o": true, "depth": true}
 	var flagArgs []string
 	var domains []string
 	for index := 0; index < len(args); index++ {

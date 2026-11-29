@@ -48,6 +48,8 @@ func main() {
 		Passive:     !config.NoPassive,
 		Brute:       !config.NoBrute,
 		Resolve:     !config.NoResolve,
+		Recursive:   config.Recursive,
+		Depth:       config.Depth,
 		Concurrency: config.Concurrency,
 		Timeout:     time.Duration(config.Timeout) * time.Millisecond,
 		Resolvers:   resolvers,

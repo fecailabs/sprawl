@@ -20,6 +20,8 @@ type Options struct {
 	Passive     bool
 	Brute       bool
 	Resolve     bool
+	Recursive   bool
+	Depth       int
 	Concurrency int
 	Timeout     time.Duration
 	Resolvers   []string
@@ -46,7 +48,72 @@ func Run(ctx context.Context, httpClient *http.Client, domain string, options Op
 
 	resolver := resolve.New(options.Resolvers, options.Timeout)
 	wildcard := resolver.Wildcard(ctx, domain)
-	return sortResults(resolveAll(ctx, resolver, candidates, wildcard, options.Concurrency))
+
+	resolved := make(map[string]Result)
+	resolvePass(ctx, resolver, keys(candidates), wildcard, options.Concurrency, resolved)
+
+	if options.Recursive && options.Brute && options.Depth > 0 {
+		frontier := hostsOf(resolved)
+		for level := 0; level < options.Depth; level++ {
+			var next []string
+			for _, host := range frontier {
+				for _, word := range options.Words {
+					next = append(next, word+"."+host)
+				}
+			}
+			added := resolvePass(ctx, resolver, next, wildcard, options.Concurrency, resolved)
+			if len(added) == 0 {
+				break
+			}
+			frontier = added
+		}
+	}
+
+	out := make([]Result, 0, len(resolved))
+	for _, result := range resolved {
+		out = append(out, result)
+	}
+	return sortResults(out)
+}
+
+func keys(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for name := range set {
+		out = append(out, name)
+	}
+	return out
+}
+
+func hostsOf(resolved map[string]Result) []string {
+	out := make([]string, 0, len(resolved))
+	for host := range resolved {
+		out = append(out, host)
+	}
+	return out
+}
+
+func resolvePass(ctx context.Context, resolver *resolve.Resolver, names []string, wildcard map[string]bool, concurrency int, resolved map[string]Result) []string {
+	todo := make([]string, 0, len(names))
+	seen := make(map[string]bool)
+	for _, name := range names {
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		if _, ok := resolved[name]; ok {
+			continue
+		}
+		todo = append(todo, name)
+	}
+	results := resolveNames(ctx, resolver, todo, wildcard, concurrency)
+	var added []string
+	for _, result := range results {
+		if _, ok := resolved[result.Subdomain]; !ok {
+			resolved[result.Subdomain] = result
+			added = append(added, result.Subdomain)
+		}
+	}
+	return added
 }
 
 func passiveResults(candidates map[string]bool) []Result {
@@ -57,13 +124,9 @@ func passiveResults(candidates map[string]bool) []Result {
 	return out
 }
 
-func resolveAll(ctx context.Context, resolver *resolve.Resolver, candidates map[string]bool, wildcard map[string]bool, concurrency int) []Result {
+func resolveNames(ctx context.Context, resolver *resolve.Resolver, names []string, wildcard map[string]bool, concurrency int) []Result {
 	if concurrency < 1 {
 		concurrency = 1
-	}
-	names := make([]string, 0, len(candidates))
-	for name := range candidates {
-		names = append(names, name)
 	}
 
 	semaphore := make(chan struct{}, concurrency)
