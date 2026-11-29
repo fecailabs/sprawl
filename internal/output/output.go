@@ -23,18 +23,20 @@ func WriteJSON(writer io.Writer, results []enum.Result) error {
 
 func PrintNormal(writer io.Writer, results []enum.Result, showIP, color bool) {
 	for _, result := range results {
+		var extra string
 		if showIP && len(result.IPs) > 0 {
-			if color {
-				fmt.Fprintf(writer, "%s%s%s  %s%s%s\n", green, result.Subdomain, reset, dim, strings.Join(result.IPs, ", "), reset)
-			} else {
-				fmt.Fprintf(writer, "%s  %s\n", result.Subdomain, strings.Join(result.IPs, ", "))
+			extra += "  " + strings.Join(result.IPs, ", ")
+		}
+		if result.Status != 0 {
+			extra += fmt.Sprintf("  [%d]", result.Status)
+			if result.Title != "" {
+				extra += " " + result.Title
 			}
-			continue
 		}
 		if color {
-			fmt.Fprintf(writer, "%s%s%s\n", green, result.Subdomain, reset)
+			fmt.Fprintf(writer, "%s%s%s%s%s%s\n", green, result.Subdomain, reset, dim, extra, reset)
 		} else {
-			fmt.Fprintln(writer, result.Subdomain)
+			fmt.Fprintf(writer, "%s%s\n", result.Subdomain, extra)
 		}
 	}
 }

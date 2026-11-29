@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/fecailabs/sprawl/internal/mutate"
+	"github.com/fecailabs/sprawl/internal/probe"
 	"github.com/fecailabs/sprawl/internal/resolve"
 	"github.com/fecailabs/sprawl/internal/sources"
 )
@@ -15,6 +16,9 @@ import (
 type Result struct {
 	Subdomain string   `json:"subdomain"`
 	IPs       []string `json:"ips,omitempty"`
+	Status    int      `json:"status,omitempty"`
+	Title     string   `json:"title,omitempty"`
+	URL       string   `json:"url,omitempty"`
 }
 
 type Options struct {
@@ -23,6 +27,7 @@ type Options struct {
 	Resolve     bool
 	Recursive   bool
 	Permute     bool
+	Probe       bool
 	Depth       int
 	Concurrency int
 	Timeout     time.Duration
@@ -74,6 +79,10 @@ func Run(ctx context.Context, httpClient *http.Client, domain string, options Op
 	if options.Permute {
 		perms := mutate.Candidates(hostsOf(resolved), domain)
 		resolvePass(ctx, resolver, perms, wildcard, options.Concurrency, resolved)
+	}
+
+	if options.Probe {
+		probePass(ctx, httpClient, resolved, options.Concurrency)
 	}
 
 	out := make([]Result, 0, len(resolved))
@@ -159,6 +168,36 @@ func resolveNames(ctx context.Context, resolver *resolve.Resolver, names []strin
 	}
 	waitGroup.Wait()
 	return out
+}
+
+func probePass(ctx context.Context, client *http.Client, resolved map[string]Result, concurrency int) {
+	if concurrency < 1 {
+		concurrency = 1
+	}
+	hosts := hostsOf(resolved)
+	semaphore := make(chan struct{}, concurrency)
+	var mutex sync.Mutex
+	var waitGroup sync.WaitGroup
+	for _, host := range hosts {
+		waitGroup.Add(1)
+		semaphore <- struct{}{}
+		go func(name string) {
+			defer waitGroup.Done()
+			defer func() { <-semaphore }()
+			result, ok := probe.Check(ctx, client, name)
+			if !ok {
+				return
+			}
+			mutex.Lock()
+			entry := resolved[name]
+			entry.Status = result.Status
+			entry.Title = result.Title
+			entry.URL = result.URL
+			resolved[name] = entry
+			mutex.Unlock()
+		}(host)
+	}
+	waitGroup.Wait()
 }
 
 func sortResults(results []Result) []Result {

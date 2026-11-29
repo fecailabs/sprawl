@@ -50,6 +50,7 @@ func main() {
 		Resolve:     !config.NoResolve,
 		Recursive:   config.Recursive,
 		Permute:     config.Permute,
+		Probe:       config.Probe,
 		Depth:       config.Depth,
 		Concurrency: config.Concurrency,
 		Timeout:     time.Duration(config.Timeout) * time.Millisecond,
