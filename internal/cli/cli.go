@@ -11,6 +11,7 @@ type Config struct {
 	NoBrute     bool
 	NoResolve   bool
 	Recursive   bool
+	Permute     bool
 	Depth       int
 	Wordlist    string
 	Resolvers   string
@@ -31,6 +32,7 @@ func Parse(args []string) (*Config, error) {
 	set.BoolVar(&config.NoBrute, "no-brute", false, "skip DNS brute-force")
 	set.BoolVar(&config.NoResolve, "no-resolve", false, "do not resolve, list discovered names only")
 	set.BoolVar(&config.Recursive, "recursive", false, "brute-force under discovered subdomains")
+	set.BoolVar(&config.Permute, "permute", false, "generate and resolve permutations of discovered subdomains")
 	set.IntVar(&config.Depth, "depth", 1, "maximum recursion depth when --recursive is set")
 	set.StringVar(&config.Wordlist, "w", "", "custom brute-force wordlist")
 	set.StringVar(&config.Resolvers, "r", "", "comma-separated DNS resolvers")

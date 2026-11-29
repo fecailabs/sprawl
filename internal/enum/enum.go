@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fecailabs/sprawl/internal/mutate"
 	"github.com/fecailabs/sprawl/internal/resolve"
 	"github.com/fecailabs/sprawl/internal/sources"
 )
@@ -21,6 +22,7 @@ type Options struct {
 	Brute       bool
 	Resolve     bool
 	Recursive   bool
+	Permute     bool
 	Depth       int
 	Concurrency int
 	Timeout     time.Duration
@@ -67,6 +69,11 @@ func Run(ctx context.Context, httpClient *http.Client, domain string, options Op
 			}
 			frontier = added
 		}
+	}
+
+	if options.Permute {
+		perms := mutate.Candidates(hostsOf(resolved), domain)
+		resolvePass(ctx, resolver, perms, wildcard, options.Concurrency, resolved)
 	}
 
 	out := make([]Result, 0, len(resolved))

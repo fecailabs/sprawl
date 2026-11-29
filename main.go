@@ -49,6 +49,7 @@ func main() {
 		Brute:       !config.NoBrute,
 		Resolve:     !config.NoResolve,
 		Recursive:   config.Recursive,
+		Permute:     config.Permute,
 		Depth:       config.Depth,
 		Concurrency: config.Concurrency,
 		Timeout:     time.Duration(config.Timeout) * time.Millisecond,
