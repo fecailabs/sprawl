@@ -43,7 +43,7 @@ func main() {
 	if len(resolvers) == 0 {
 		resolvers = []string{"1.1.1.1", "8.8.8.8", "9.9.9.9"}
 	}
-	httpClient := &http.Client{Timeout: time.Duration(config.Timeout) * time.Millisecond * 4}
+	httpClient := &http.Client{Timeout: 60 * time.Second}
 	options := enum.Options{
 		Passive:     !config.NoPassive,
 		Brute:       !config.NoBrute,

@@ -85,8 +85,8 @@ sprawl example.com --no-resolve
 
 ## Sources
 
-Passive discovery uses crt.sh, CertSpotter, HackerTarget, RapidDNS, Anubis, AlienVault OTX
-and urlscan — all keyless. Brute-force uses a built-in wordlist, or your own with `-w`.
+Passive discovery uses crt.sh, crt.name, CertSpotter, Subdomain Center, HackerTarget, RapidDNS,
+Anubis, AlienVault OTX and urlscan — all keyless. Brute-force uses a built-in wordlist, or your own with `-w`.
 Resolution runs against a default set of public resolvers unless you pass `-r`; a random
 label is resolved first to detect wildcard DNS and drop names that only match it.
 

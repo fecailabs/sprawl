@@ -15,13 +15,15 @@ const userAgent = "sprawl"
 type fetcher func(context.Context, *http.Client, string) []string
 
 var registry = map[string]fetcher{
-	"crtsh":        crtsh,
-	"certspotter":  certspotter,
-	"hackertarget": hackertarget,
-	"rapiddns":     rapiddns,
-	"anubis":       anubis,
-	"otx":          otx,
-	"urlscan":      urlscan,
+	"crtsh":           crtsh,
+	"crtname":         crtname,
+	"certspotter":     certspotter,
+	"subdomaincenter": subdomaincenter,
+	"hackertarget":    hackertarget,
+	"rapiddns":        rapiddns,
+	"anubis":          anubis,
+	"otx":             otx,
+	"urlscan":         urlscan,
 }
 
 func Names() []string {
@@ -100,6 +102,26 @@ func crtsh(ctx context.Context, client *http.Client, domain string) []string {
 	var out []string
 	for _, entry := range entries {
 		out = append(out, strings.Split(entry.NameValue, "\n")...)
+	}
+	return out
+}
+
+func crtname(ctx context.Context, client *http.Client, domain string) []string {
+	data, ok := get(ctx, client, "https://crt.name/v1/search?apex="+domain)
+	if !ok {
+		return nil
+	}
+	return strings.Split(string(data), "\n")
+}
+
+func subdomaincenter(ctx context.Context, client *http.Client, domain string) []string {
+	data, ok := get(ctx, client, "https://api.subdomain.center/?domain="+domain)
+	if !ok {
+		return nil
+	}
+	var out []string
+	if json.Unmarshal(data, &out) != nil {
+		return nil
 	}
 	return out
 }
