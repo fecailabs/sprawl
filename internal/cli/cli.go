@@ -17,6 +17,7 @@ type Config struct {
 	Wordlist    string
 	Keys        string
 	Resolvers   string
+	Trusted     string
 	Concurrency int
 	Timeout     int
 	ShowIP      bool
@@ -40,6 +41,7 @@ func Parse(args []string) (*Config, error) {
 	set.StringVar(&config.Wordlist, "w", "", "custom brute-force wordlist")
 	set.StringVar(&config.Keys, "keys", "", "API keys file for keyed sources (name: key per line)")
 	set.StringVar(&config.Resolvers, "r", "", "comma-separated DNS resolvers")
+	set.StringVar(&config.Trusted, "trusted", "", "comma-separated trusted resolvers that re-confirm each hit")
 	set.IntVar(&config.Concurrency, "c", 200, "concurrent resolutions")
 	set.IntVar(&config.Timeout, "t", 3000, "DNS timeout in milliseconds")
 	set.BoolVar(&config.ShowIP, "ip", false, "show resolved IP addresses")
@@ -58,7 +60,7 @@ func Parse(args []string) (*Config, error) {
 }
 
 func partition(args []string) ([]string, []string) {
-	valueFlags := map[string]bool{"w": true, "r": true, "c": true, "t": true, "o": true, "depth": true, "keys": true}
+	valueFlags := map[string]bool{"w": true, "r": true, "trusted": true, "c": true, "t": true, "o": true, "depth": true, "keys": true}
 	var flagArgs []string
 	var domains []string
 	for index := 0; index < len(args); index++ {
@@ -78,11 +80,19 @@ func partition(args []string) ([]string, []string) {
 }
 
 func (c *Config) Resolverlist() []string {
-	if strings.TrimSpace(c.Resolvers) == "" {
+	return splitList(c.Resolvers)
+}
+
+func (c *Config) Trustedlist() []string {
+	return splitList(c.Trusted)
+}
+
+func splitList(spec string) []string {
+	if strings.TrimSpace(spec) == "" {
 		return nil
 	}
 	var out []string
-	for _, item := range strings.Split(c.Resolvers, ",") {
+	for _, item := range strings.Split(spec, ",") {
 		item = strings.TrimSpace(item)
 		if item != "" {
 			out = append(out, item)

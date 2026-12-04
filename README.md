@@ -79,6 +79,7 @@ sprawl example.com --no-resolve
 | `-w <FILE>` | Custom brute-force wordlist |
 | `--keys <FILE>` | API keys file for keyed sources (`name: key` per line) |
 | `-r <LIST>` | Comma-separated DNS resolvers (default: public resolvers) |
+| `--trusted <LIST>` | Trusted resolvers that re-confirm each hit; unconfirmed names are dropped |
 | `-c <N>` | Concurrent resolutions (default: 200) |
 | `-t <MS>` | DNS timeout in milliseconds (default: 3000) |
 | `-ip` | Show resolved IP addresses |

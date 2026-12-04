@@ -55,6 +55,7 @@ func main() {
 		Concurrency: config.Concurrency,
 		Timeout:     time.Duration(config.Timeout) * time.Millisecond,
 		Resolvers:   resolvers,
+		Trusted:     config.Trustedlist(),
 		Words:       brute.Words(config.Wordlist),
 		Sources:     sources.Names(),
 		Keys:        loadKeys(config.Keys),

@@ -32,6 +32,7 @@ type Options struct {
 	Concurrency int
 	Timeout     time.Duration
 	Resolvers   []string
+	Trusted     []string
 	Words       []string
 	Sources     []string
 	Keys        map[string]string
@@ -85,6 +86,12 @@ func Run(ctx context.Context, httpClient *http.Client, domain string, options Op
 	if options.Permute {
 		perms := mutate.Candidates(hostsOf(resolved), domain)
 		resolvePass(ctx, resolver, perms, wildcard, options.Concurrency, resolved)
+	}
+
+	if len(options.Trusted) > 0 {
+		trusted := resolve.New(options.Trusted, options.Timeout)
+		trustedWildcard := trusted.Wildcard(ctx, domain)
+		validatePass(ctx, trusted, resolved, trustedWildcard, options.Concurrency)
 	}
 
 	if options.Probe {
@@ -174,6 +181,35 @@ func resolveNames(ctx context.Context, resolver *resolve.Resolver, names []strin
 	}
 	waitGroup.Wait()
 	return out
+}
+
+func validatePass(ctx context.Context, resolver *resolve.Resolver, resolved map[string]Result, wildcard map[string]bool, concurrency int) {
+	if concurrency < 1 {
+		concurrency = 1
+	}
+	hosts := hostsOf(resolved)
+	semaphore := make(chan struct{}, concurrency)
+	var mutex sync.Mutex
+	var waitGroup sync.WaitGroup
+	var drop []string
+	for _, host := range hosts {
+		waitGroup.Add(1)
+		semaphore <- struct{}{}
+		go func(name string) {
+			defer waitGroup.Done()
+			defer func() { <-semaphore }()
+			ips := resolver.IPs(ctx, name)
+			if len(ips) == 0 || resolve.IsWildcard(ips, wildcard) {
+				mutex.Lock()
+				drop = append(drop, name)
+				mutex.Unlock()
+			}
+		}(host)
+	}
+	waitGroup.Wait()
+	for _, name := range drop {
+		delete(resolved, name)
+	}
 }
 
 func probePass(ctx context.Context, client *http.Client, resolved map[string]Result, concurrency int) {
